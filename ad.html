@@ -26,21 +26,40 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="data.js"></script>
   <script src="db.js"></script>
+  <script src="auth.js"></script>
   <script src="app.js"></script>
   <script>
     const pageEl = document.getElementById("ad-page");
     const similarSection = document.getElementById("similar-section");
     const similarEl = document.getElementById("similar");
 
+    let currentUser = null;
+
     function adHTML(item) {
       const favorite = isFavorite(item.id);
-      let badge = "";
+      const isOwner = currentUser && item.userId === currentUser.id;
 
+      let badge = "";
       if (item.featured) {
         badge = '<span class="badge badge-featured">مميز</span>';
+      } else if (item.isDemo) {
+        badge = '<span class="badge badge-demo">إعلان تجريبي</span>';
       } else if (item.isNew) {
         badge = '<span class="badge badge-new">جديد</span>';
       }
+
+      // الإعلانات التجريبية أرقامها وهمية، فبنقفل زرار التواصل
+      const contact = item.isDemo
+        ? '<p class="demo-note">ده إعلان تجريبي للتعلم، ورقم التواصل عليه مش حقيقي عشان كده مقفول.</p>'
+        : `<a class="btn" href="${whatsappLink(item)}" target="_blank" rel="noopener">تواصل</a>`;
+
+      // أزرار صاحب الإعلان
+      const ownerActions = isOwner
+        ? `<div class="owner-actions">
+             <a class="btn btn-ghost btn-sm" href="post.html?id=${item.id}">تعديل الإعلان</a>
+             <button type="button" class="btn btn-ghost btn-sm btn-danger" data-delete="${item.id}">حذف الإعلان</button>
+           </div>`
+        : "";
 
       return `
         <a class="back" href="index.html">→ رجوع للإعلانات</a>
@@ -64,8 +83,10 @@
                 <p class="seller-label">صاحب الإعلان</p>
                 <p class="seller-name">${escapeHTML(item.seller)}</p>
               </div>
-              <a class="btn" href="${whatsappLink(item)}" target="_blank" rel="noopener">تواصل</a>
+              ${contact}
             </div>
+
+            ${ownerActions}
           </div>
         </article>`;
     }
@@ -83,6 +104,8 @@
 
     document.addEventListener("DOMContentLoaded", async function () {
       const id = new URLSearchParams(window.location.search).get("id");
+
+      currentUser = await getSessionUser();
 
       // بنجيب الإعلانات من قاعدة البيانات الأول عشان نلاقي الإعلان المطلوب
       await loadListings();

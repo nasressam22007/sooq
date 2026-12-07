@@ -2,8 +2,8 @@
    الملف ده هو المكان الوحيد اللي بيكلم السيرفر.
 
    المفتاح اللي تحت ده "publishable" ومسموح يبقى في الكود، لأنه مش بيدي
-   أي صلاحية زيادة: الجدول محمي بـ Row Level Security، والزائر العادي
-   يقدر يقرأ الإعلانات ويضيف إعلان جديد بس - مش يعدل ولا يمسح حاجة حد تانية. */
+   أي صلاحية زيادة: الجدول محمي بـ Row Level Security، فالزائر بيقرا بس،
+   والمستخدم المسجل بيضيف إعلان بإسمه، وبيعدل ويمسح إعلاناته هو بس. */
 
 const SUPABASE_URL = "https://pqfftnnogsbaidzbmdtb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_bRTFoVF-C4ydt4HrqAnSkA_PAh6uoUR";
@@ -28,7 +28,10 @@ function rowToListing(row) {
     seller: row.seller,
     whatsapp: row.whatsapp,
     image: row.image,
-    description: row.description
+    description: row.description,
+    userId: row.user_id || null,
+    // الإعلان التجريبي هو اللي ملهوش صاحب، وبنقفل التواصل عليه
+    isDemo: !row.user_id
   };
 }
 
@@ -65,11 +68,12 @@ function getListingById(id) {
   return allListings.find(function (item) { return item.id === number; }) || null;
 }
 
-// بنضيف إعلان جديد في الجدول، وبترجع الإعلان بعد ما اتحفظ (أو null لو فشل)
-async function createListing(listing) {
+// بنضيف إعلان جديد بإسم المستخدم الحالي
+async function createListing(listing, userId) {
   const { data, error } = await db
     .from("listings")
     .insert({
+      user_id: userId,
       title: listing.title,
       category: listing.category,
       price: listing.price,
@@ -88,4 +92,58 @@ async function createListing(listing) {
   }
 
   return rowToListing(data);
+}
+
+// بنعدل إعلان - قاعدة البيانات بترفض لو الإعلان مش بتاع المستخدم
+async function updateListing(id, fields) {
+  const { data, error } = await db
+    .from("listings")
+    .update({
+      title: fields.title,
+      category: fields.category,
+      price: fields.price,
+      city: fields.city,
+      description: fields.description,
+      seller: fields.seller,
+      whatsapp: fields.whatsapp,
+      image: fields.image
+    })
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    console.error("updateListing:", error.message);
+    return null;
+  }
+
+  return rowToListing(data);
+}
+
+// بنمسح إعلان - نفس الحكاية، لازم يكون صاحبه
+async function deleteListing(id) {
+  const { error } = await db.from("listings").delete().eq("id", id);
+
+  if (error) {
+    console.error("deleteListing:", error.message);
+    return false;
+  }
+
+  return true;
+}
+
+// إعلانات المستخدم الحالي بس
+async function fetchMyListings(userId) {
+  const { data, error } = await db
+    .from("listings")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("fetchMyListings:", error.message);
+    return null;
+  }
+
+  return data.map(rowToListing);
 }

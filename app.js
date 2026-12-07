@@ -153,6 +153,8 @@ function listingCardHTML(item) {
 
   if (item.featured) {
     badge = '<span class="badge badge-featured">مميز</span>';
+  } else if (item.isDemo) {
+    badge = '<span class="badge badge-demo">إعلان تجريبي</span>';
   } else if (item.isNew) {
     badge = '<span class="badge badge-new">جديد</span>';
   }
@@ -209,6 +211,7 @@ function renderShell() {
                 <span class="fav-count" id="fav-count">0</span>
               </a>
               <a class="post-btn" href="post.html">نشر إعلان</a>
+              <div class="auth-slot" id="auth-slot"></div>
             </div>
           </div>
           <form class="search-form" id="search-form" role="search">
@@ -232,6 +235,7 @@ function renderShell() {
             <p class="footer-title">الموقع</p>
             <a href="index.html">الرئيسية</a>
             <a href="favorites.html">المفضلة</a>
+            <a href="my-ads.html">إعلاناتي</a>
             <a href="post.html">نشر إعلان</a>
           </nav>
           <nav class="footer-col">
@@ -247,7 +251,9 @@ function renderShell() {
 
   wireSearch(page);
   wireFavorites();
+  wireDeleteButtons();
   updateFavCount();
+  renderAuthArea();
 }
 
 function wireSearch(page) {
@@ -296,3 +302,55 @@ function updateFavCount() {
 }
 
 document.addEventListener("DOMContentLoaded", renderShell);
+
+/* ===== الحساب ===== */
+
+// بنوري في الهيدر: "دخول" لو مفيش حد مسجل، أو الإيميل وزرار خروج لو فيه
+async function renderAuthArea() {
+  const slot = document.getElementById("auth-slot");
+  if (!slot) return;
+
+  const user = await getSessionUser();
+
+  if (!user) {
+    slot.innerHTML = '<a class="auth-link" href="login.html">دخول</a>';
+    return;
+  }
+
+  slot.innerHTML =
+    '<a class="auth-email" href="my-ads.html" title="إعلاناتي">' + escapeHTML(user.email) + "</a>" +
+    '<button type="button" class="auth-out" id="sign-out">خروج</button>';
+
+  document.getElementById("sign-out").addEventListener("click", async function () {
+    await signOutUser();
+    window.location.href = "index.html";
+  });
+}
+
+// زرار الحذف بيشتغل في أي صفحة فيها [data-delete]
+function wireDeleteButtons() {
+  document.addEventListener("click", async function (event) {
+    const button = event.target.closest("[data-delete]");
+    if (!button) return;
+
+    if (!window.confirm("متأكد إنك عايز تمسح الإعلان؟ مش هينفع ترجعه تاني.")) return;
+
+    const id = Number(button.dataset.delete);
+    button.disabled = true;
+
+    const deleted = await deleteListing(id);
+
+    if (!deleted) {
+      button.disabled = false;
+      window.alert("مش قادر أمسح الإعلان دلوقتي، جرّب تاني.");
+      return;
+    }
+
+    window.dispatchEvent(new CustomEvent("sooq:listing-deleted", { detail: { id: id } }));
+
+    // في صفحة "إعلاناتي" القايمة بتتحدث لوحدها، وفي صفحة الإعلان بنرجع لإعلاناتي
+    if (document.body.dataset.page !== "my-ads") {
+      window.location.href = "my-ads.html";
+    }
+  });
+}

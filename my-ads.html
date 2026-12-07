@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>سوق - إعلاناتي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="my-ads">
+  <div id="app-header"></div>
+
+  <main class="container">
+    <h1 class="section-title">إعلاناتي</h1>
+    <p class="count" id="count"></p>
+    <div class="my-list" id="my-list"></div>
+
+    <div class="empty-state" id="empty" hidden>
+      <p class="empty-icon">⌕</p>
+      <h3 class="empty-title">لسه منشرتش إعلانات</h3>
+      <p class="empty-text">أول إعلان تنشره هيظهر هنا، وتقدر تعدله أو تمسحه في أي وقت.</p>
+      <a class="btn" href="post.html">نشر إعلان</a>
+    </div>
+
+    <div class="empty-state" id="signin-needed" hidden>
+      <p class="empty-icon">♥</p>
+      <h3 class="empty-title">لازم تسجل دخول</h3>
+      <p class="empty-text">عشان تشوف إعلاناتك لازم تدخل بحسابك الأول.</p>
+      <a class="btn" href="login.html?next=my-ads.html">دخول</a>
+    </div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="data.js"></script>
+  <script src="db.js"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+  <script>
+    const listEl = document.getElementById("my-list");
+    const countEl = document.getElementById("count");
+    const emptyEl = document.getElementById("empty");
+    const signinEl = document.getElementById("signin-needed");
+
+    let currentUser = null;
+
+    function myAdHTML(item) {
+      return `
+        <article class="my-ad">
+          <div class="my-ad-info">
+            <h3 class="card-title">${escapeHTML(item.title)}</h3>
+            <p class="card-price">${formatPrice(item)}</p>
+            <p class="card-meta">${escapeHTML(item.category)} · ${escapeHTML(item.city)} · ${timeAgo(item.postedAt)}</p>
+          </div>
+          <div class="my-ad-actions">
+            <a class="btn btn-ghost btn-sm" href="ad.html?id=${item.id}">عرض</a>
+            <a class="btn btn-ghost btn-sm" href="post.html?id=${item.id}">تعديل</a>
+            <button type="button" class="btn btn-ghost btn-sm btn-danger" data-delete="${item.id}">حذف</button>
+          </div>
+        </article>`;
+    }
+
+    async function renderMyListings() {
+      const list = await fetchMyListings(currentUser.id);
+
+      if (list === null) {
+        listEl.innerHTML = '<p class="form-error">مش قادر أجيب إعلاناتك دلوقتي، جرّب تحديث الصفحة.</p>';
+        return;
+      }
+
+      countEl.textContent = list.length + " إعلان";
+      listEl.innerHTML = list.map(myAdHTML).join("");
+
+      listEl.hidden = list.length === 0;
+      emptyEl.hidden = list.length > 0;
+      countEl.hidden = list.length === 0;
+    }
+
+    // لما نمسح إعلان من نفس الصفحة بنعيد الرسم
+    window.addEventListener("sooq:listing-deleted", renderMyListings);
+
+    document.addEventListener("DOMContentLoaded", async function () {
+      currentUser = await getSessionUser();
+
+      if (!currentUser) {
+        signinEl.hidden = false;
+        return;
+      }
+
+      await renderMyListings();
+    });
+  </script>
+</body>
+</html>

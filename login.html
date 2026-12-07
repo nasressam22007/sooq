@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>سوق - دخول</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="login">
+  <div id="app-header"></div>
+
+  <main class="container">
+    <div class="form-card auth-card">
+      <h1 class="form-title" id="auth-title">دخول</h1>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab is-active" data-mode="signin">دخول</button>
+        <button type="button" class="auth-tab" data-mode="signup">حساب جديد</button>
+      </div>
+
+      <p class="form-note" id="auth-note">ادخل بإيميلك والباسورد.</p>
+      <p class="form-error" id="auth-error" hidden></p>
+
+      <form id="auth-form" novalidate>
+        <div class="field">
+          <label for="email">الإيميل</label>
+          <input id="email" name="email" type="email" dir="ltr" placeholder="name@example.com"
+                 autocomplete="email" />
+        </div>
+
+        <div class="field">
+          <label for="password">الباسورد</label>
+          <input id="password" name="password" type="password" dir="ltr" placeholder="********"
+                 autocomplete="current-password" />
+        </div>
+
+        <button type="submit" class="btn" id="auth-submit">دخول</button>
+      </form>
+
+      <p class="field-hint" id="auth-hint">مفيش عندك حساب؟ دوس على "حساب جديد" فوق.</p>
+    </div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="data.js"></script>
+  <script src="db.js"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+  <script>
+    const form = document.getElementById("auth-form");
+    const emailEl = document.getElementById("email");
+    const passwordEl = document.getElementById("password");
+    const errorEl = document.getElementById("auth-error");
+    const titleEl = document.getElementById("auth-title");
+    const noteEl = document.getElementById("auth-note");
+    const hintEl = document.getElementById("auth-hint");
+    const submitBtn = document.getElementById("auth-submit");
+    const tabs = document.querySelectorAll(".auth-tab");
+
+    // بعد ما يدخل بنرجعه للصفحة اللي كان عايزها، أو للرئيسية
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get("next") || "";
+    const nextPage = /^[a-z0-9-]+\.html(\?[^#]*)?$/.test(requested) ? requested : "index.html";
+
+    let mode = "signin"; // signin أو signup
+
+    function showError(message) {
+      errorEl.textContent = message;
+      errorEl.hidden = false;
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      errorEl.hidden = true;
+
+      tabs.forEach(function (tab) {
+        tab.classList.toggle("is-active", tab.dataset.mode === mode);
+      });
+
+      if (mode === "signup") {
+        titleEl.textContent = "حساب جديد";
+        noteEl.textContent = "اعمل حساب بإيميلك، وبعدها تقدر تنشر إعلاناتك وتعدلها وتمسحها.";
+        submitBtn.textContent = "اعمل الحساب";
+        hintEl.textContent = "الباسورد 8 حروف على الأقل.";
+      } else {
+        titleEl.textContent = "دخول";
+        noteEl.textContent = "ادخل بإيميلك والباسورد.";
+        submitBtn.textContent = "دخول";
+        hintEl.textContent = "مفيش عندك حساب؟ دوس على \"حساب جديد\" فوق.";
+      }
+    }
+
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        setMode(tab.dataset.mode);
+      });
+    });
+
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      errorEl.hidden = true;
+
+      const email = emailEl.value.trim();
+      const password = passwordEl.value;
+
+      if (!email || !password) {
+        showError("اكتب الإيميل والباسورد.");
+        return;
+      }
+
+      if (password.length < 8) {
+        showError("الباسورد لازم يكون 8 حروف على الأقل.");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "لحظة...";
+
+      const result = mode === "signup"
+        ? await signUpUser(email, password)
+        : await signInUser(email, password);
+
+      if (result.error) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = mode === "signup" ? "اعمل الحساب" : "دخول";
+        showError(result.error);
+        return;
+      }
+
+      // لو المشروع لسه بيطلب تأكيد الإيميل
+      if (result.needsConfirm) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "اعمل الحساب";
+        noteEl.textContent = "";
+        showError("اتعمل الحساب، بس محتاج تأكد إيميلك من اللينك اللي اتبعتلك قبل ما تدخل.");
+        return;
+      }
+
+      window.location.href = nextPage;
+    });
+
+    // لو داخل بالفعل، مش محتاج الشاشة دي
+    document.addEventListener("DOMContentLoaded", async function () {
+      const user = await getSessionUser();
+      if (user) window.location.href = nextPage;
+    });
+  </script>
+</body>
+</html>

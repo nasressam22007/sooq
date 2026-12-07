@@ -13,10 +13,26 @@
   <div id="app-header"></div>
 
   <main class="container">
-    <form class="form-card" id="post-form" novalidate>
-      <h1 class="form-title">نشر إعلان</h1>
+    <!-- بتظهر لو المستخدم مش مسجل دخول -->
+    <div class="form-card" id="signin-needed" hidden>
+      <h1 class="form-title">لازم تسجل دخول</h1>
       <p class="form-note">
-        الإعلان بيتحفظ في قاعدة البيانات، فبيظهر لكل الناس على طول.
+        عشان تنشر إعلان لازم يكون عندك حساب. الإعلان بيبقى بإسمك، وتقدر تعدله أو تمسحه في أي وقت.
+      </p>
+      <a class="btn" id="signin-link" href="login.html?next=post.html">دخول أو حساب جديد</a>
+    </div>
+
+    <!-- بتظهر لو الإعلان مش موجود أو مش بتاع المستخدم -->
+    <div class="form-card" id="form-blocked" hidden>
+      <h1 class="form-title" id="blocked-title">مش قادر أفتح الإعلان</h1>
+      <p class="form-note" id="blocked-text">جرّب ترجع لإعلاناتك.</p>
+      <a class="btn" href="my-ads.html">إعلاناتي</a>
+    </div>
+
+    <form class="form-card" id="post-form" novalidate hidden>
+      <h1 class="form-title" id="form-title">نشر إعلان</h1>
+      <p class="form-note" id="form-note">
+        الإعلان بيتحفظ في قاعدة البيانات باسمك، وبيظهر لكل الناس على طول.
       </p>
 
       <p class="form-error" id="form-error" hidden></p>
@@ -72,7 +88,7 @@
 
       <img class="image-preview" id="image-preview" alt="معاينة الصورة" />
 
-      <button type="submit" class="btn">نشر الإعلان</button>
+      <button type="submit" class="btn" id="submit-btn">نشر الإعلان</button>
     </form>
   </main>
 
@@ -81,6 +97,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="data.js"></script>
   <script src="db.js"></script>
+  <script src="auth.js"></script>
   <script src="app.js"></script>
   <script>
     const form = document.getElementById("post-form");
@@ -89,8 +106,15 @@
     const fileEl = document.getElementById("image-file");
     const urlEl = document.getElementById("image-url");
     const categoryEl = document.getElementById("category");
+    const submitBtn = document.getElementById("submit-btn");
 
-    let uploadedImage = ""; // الصورة بعد التصغير (data URL)
+    // لو اللينك فيه ?id= يبقى ده تعديل إعلان موجود، مش إعلان جديد
+    const editId = new URLSearchParams(window.location.search).get("id");
+    const submitLabel = editId ? "حفظ التعديل" : "نشر الإعلان";
+
+    let uploadedImage = ""; // الصورة اللي المستخدم رفعها (data URL)
+    let currentImage = "";  // الصورة الحالية للإعلان وقت التعديل
+    let currentUser = null;
 
     // قايمة الأقسام في الفورم
     categoryEl.innerHTML = CATEGORIES.map(function (category) {
@@ -121,7 +145,7 @@
       });
     }
 
-    // بنصغر الصورة قبل الحفظ عشان localStorage مساحته محدودة
+    // بنصغر الصورة قبل الحفظ عشان الحجم يفضل صغير
     function resizeImage(dataUrl, maxSize) {
       return new Promise(function (resolve) {
         const image = new Image();
@@ -142,7 +166,6 @@
       });
     }
 
-    // بنقرا الصورة ونصغرها، ولو القراءة فشلت بنجرب مرة تانية قبل ما نطلع خطأ
     async function loadImageFile(file) {
       const raw = await readFile(file);
       return await resizeImage(raw, 900);
@@ -182,13 +205,11 @@
       event.preventDefault();
       errorEl.hidden = true;
 
-      const submitBtn = form.querySelector('button[type="submit"]');
-
       // بنرجّع الزرار زي ما كان بعد أي خطأ
       function stopWith(message) {
         showError(message);
         submitBtn.disabled = false;
-        submitBtn.textContent = "نشر الإعلان";
+        submitBtn.textContent = submitLabel;
       }
 
       const title = document.getElementById("title").value.trim();
@@ -220,7 +241,7 @@
         return;
       }
 
-      const listing = {
+      const fields = {
         category: categoryEl.value,
         title: title,
         price: Number(price),
@@ -228,21 +249,96 @@
         description: description,
         seller: seller,
         whatsapp: whatsapp,
-        image: uploadedImage || imageUrl || "https://picsum.photos/seed/sooq-" + Date.now() + "/900/675"
+        image: uploadedImage || imageUrl || currentImage || "https://picsum.photos/seed/sooq-" + Date.now() + "/900/675"
       };
 
       submitBtn.disabled = true;
-      submitBtn.textContent = "بننشر...";
+      submitBtn.textContent = "بنحفظ...";
 
-      // بنحفظ الإعلان في قاعدة البيانات، ولو نجح بنروح لصفحته
-      const saved = await createListing(listing);
+      const saved = editId
+        ? await updateListing(Number(editId), fields)
+        : await createListing(fields, currentUser.id);
 
       if (!saved) {
-        stopWith("مش قادر أنشر الإعلان دلوقتي. جرّب تاني بعد شوية.");
+        stopWith(editId
+          ? "مش قادر أحفظ التعديل دلوقتي. جرّب تاني بعد شوية."
+          : "مش قادر أنشر الإعلان دلوقتي. جرّب تاني بعد شوية.");
         return;
       }
 
       window.location.href = "ad.html?id=" + saved.id;
+    });
+
+    function showBlocked(title, text) {
+      form.hidden = true;
+      document.getElementById("blocked-title").textContent = title;
+      document.getElementById("blocked-text").textContent = text;
+      document.getElementById("form-blocked").hidden = false;
+    }
+
+    // بنملأ الفورم ببيانات الإعلان اللي بنعدله
+    function fillForm(item) {
+      document.getElementById("form-title").textContent = "تعديل الإعلان";
+      document.getElementById("form-note").textContent = "التعديل بيظهر على طول لكل الناس.";
+      submitBtn.textContent = submitLabel;
+
+      document.getElementById("title").value = item.title;
+      categoryEl.value = item.category;
+      document.getElementById("price").value = item.price;
+      document.getElementById("city").value = item.city;
+      document.getElementById("description").value = item.description;
+      document.getElementById("seller").value = item.seller;
+      document.getElementById("whatsapp").value = item.whatsapp;
+
+      currentImage = item.image;
+
+      // لينك الصورة بيتحط في الخانة، والصورة المرفوعة بتظهر في المعاينة بس
+      if (/^https?:\/\//i.test(item.image)) {
+        urlEl.value = item.image;
+      }
+
+      showPreview(item.image);
+    }
+
+    document.addEventListener("DOMContentLoaded", async function () {
+      currentUser = await getSessionUser();
+
+      // لازم تسجيل دخول عشان تنشر أو تعدل
+      if (!currentUser) {
+        const target = editId ? "post.html?id=" + encodeURIComponent(editId) : "post.html";
+        document.getElementById("signin-link").href = "login.html?next=" + encodeURIComponent(target);
+        document.getElementById("signin-needed").hidden = false;
+        return;
+      }
+
+      // نشر إعلان جديد
+      if (!editId) {
+        form.hidden = false;
+        return;
+      }
+
+      // تعديل إعلان موجود
+      await loadListings();
+
+      if (listingsError) {
+        showBlocked("مش قادر أجيب الإعلان", "في مشكلة في الاتصال بقاعدة البيانات. جرّب تحديث الصفحة بعد شوية.");
+        return;
+      }
+
+      const item = getListingById(editId);
+
+      if (!item) {
+        showBlocked("الإعلان مش موجود", "يمكن الإعلان اتمسح، أو اللينك مش مظبوط.");
+        return;
+      }
+
+      if (item.userId !== currentUser.id) {
+        showBlocked("الإعلان ده مش بتاعك", "تقدر تعدل إعلاناتك انت بس، وده إعلان حد تاني.");
+        return;
+      }
+
+      form.hidden = false;
+      fillForm(item);
     });
   </script>
 </body>
