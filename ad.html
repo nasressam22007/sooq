@@ -9,80 +9,91 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
-  <header class="header">
-    <div class="container header-top">
-      <a class="logo" href="index.html">سوق</a>
-      <p class="logo-note">تفاصيل الإعلان</p>
-    </div>
-  </header>
+<body data-page="ad">
+  <div id="app-header"></div>
 
-  <main class="container" id="ad-page">
-    <a class="back" href="index.html">→ رجوع للإعلانات</a>
+  <main>
+    <div id="ad-page"></div>
+
+    <section class="container" id="similar-section" hidden>
+      <h2 class="section-title">إعلانات في نفس القسم</h2>
+      <div class="grid" id="similar"></div>
+    </section>
   </main>
 
-  <footer class="footer">
-    <p>سوق - نموذج أولي للتعلم. كل الإعلانات هنا وهمية.</p>
-  </footer>
+  <div id="app-footer"></div>
 
-  <!-- بيانات الإعلانات -->
   <script src="data.js"></script>
-
+  <script src="app.js"></script>
   <script>
     const pageEl = document.getElementById("ad-page");
-
-    // السعر: 620,000 ج.م  أو  12,000 ج.م / شهر
-    function priceText(item) {
-      const number = item.price.toLocaleString("en-US");
-      const unit = item.unit ? " / " + item.unit : "";
-      return number + " ج.م" + unit;
-    }
-
-    // لينك واتساب (رقم وهمي في البيانات، بدّله برقمك الحقيقي)
-    function whatsappLink(item) {
-      const message = "السلام عليكم، أنا مهتم بالإعلان بتاعك: " + item.title;
-      return "https://wa.me/" + item.whatsapp + "?text=" + encodeURIComponent(message);
-    }
+    const similarSection = document.getElementById("similar-section");
+    const similarEl = document.getElementById("similar");
 
     function adHTML(item) {
+      const favorite = isFavorite(item.id);
+      let badge = "";
+
+      if (item.featured) {
+        badge = '<span class="badge badge-featured">مميز</span>';
+      } else if (item.isNew) {
+        badge = '<span class="badge badge-new">جديد</span>';
+      }
+
       return `
+        <a class="back" href="index.html">→ رجوع للإعلانات</a>
         <article class="ad">
-          <img class="ad-img" src="${item.image}" alt="${item.title}" />
+          <div class="ad-media">
+            <img class="ad-img" src="${escapeHTML(item.image)}" alt="${escapeHTML(item.title)}" />
+            ${badge}
+            <button type="button" class="fav-btn${favorite ? " is-active" : ""}" data-id="${item.id}"
+                    aria-pressed="${favorite}" aria-label="أضف للمفضلة" title="أضف للمفضلة">♥</button>
+          </div>
           <div class="ad-body">
-            <h1 class="ad-title">${item.title}</h1>
-            <p class="ad-price">${priceText(item)}</p>
-            <p class="ad-meta">${item.category} · ${item.city} · ${item.posted}</p>
+            <h1 class="ad-title">${escapeHTML(item.title)}</h1>
+            <p class="ad-price">${formatPrice(item)}</p>
+            <p class="ad-meta">${escapeHTML(item.category)} · ${escapeHTML(item.city)} · ${timeAgo(item.postedAt)}</p>
 
             <h2 class="ad-subtitle">الوصف</h2>
-            <p class="ad-desc">${item.description}</p>
+            <p class="ad-desc">${escapeHTML(item.description)}</p>
 
             <div class="seller">
               <div>
                 <p class="seller-label">صاحب الإعلان</p>
-                <p class="seller-name">${item.seller}</p>
+                <p class="seller-name">${escapeHTML(item.seller)}</p>
               </div>
-              <a class="contact-btn" href="${whatsappLink(item)}" target="_blank" rel="noopener">تواصل</a>
+              <a class="btn" href="${whatsappLink(item)}" target="_blank" rel="noopener">تواصل</a>
             </div>
           </div>
         </article>`;
     }
 
-    function notFoundHTML() {
-      return `
-        <div class="not-found">
-          <h1>الإعلان مش موجود</h1>
-          <p>يمكن الإعلان اتشال، أو اللينك مش مظبوط.</p>
-          <a class="contact-btn" href="index.html">رجوع لكل الإعلانات</a>
-        </div>`;
+    function renderSimilar(item) {
+      const similar = getAllListings().filter(function (other) {
+        return other.category === item.category && other.id !== item.id;
+      }).slice(0, 4);
+
+      if (similar.length === 0) return;
+
+      similarSection.hidden = false;
+      renderCards(similarEl, similar);
     }
 
-    // نقرأ رقم الإعلان من اللينك: ad.html?id=3
-    const id = Number(new URLSearchParams(window.location.search).get("id"));
-    const item = LISTINGS.find(function (listing) {
-      return listing.id === id;
-    });
+    document.addEventListener("DOMContentLoaded", function () {
+      const id = new URLSearchParams(window.location.search).get("id");
+      const item = getListingById(id);
 
-    pageEl.insertAdjacentHTML("beforeend", item ? adHTML(item) : notFoundHTML());
+      if (!item) {
+        pageEl.innerHTML =
+          '<a class="back" href="index.html">→ رجوع للإعلانات</a>' +
+          emptyStateHTML("الإعلان مش موجود", "يمكن الإعلان اتشال، أو اللينك مش مظبوط.", "index.html", "رجوع لكل الإعلانات");
+        return;
+      }
+
+      pageEl.innerHTML = adHTML(item);
+      document.title = item.title + " - سوق";
+      renderSimilar(item);
+    });
   </script>
 </body>
 </html>

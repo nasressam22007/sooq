@@ -9,115 +9,159 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
-  <header class="header">
-    <div class="container header-top">
-      <a class="logo" href="index.html">سوق</a>
-      <p class="logo-note">بيع واشتري في مصر</p>
-    </div>
+<body data-page="home">
+  <div id="app-header"></div>
+
+  <!-- الإعلانات المميزة -->
+  <section class="featured" id="featured-section" hidden>
     <div class="container">
-      <input id="search" class="search" type="search" placeholder="بتدور على إيه؟" aria-label="بحث" />
+      <h2 class="section-title">إعلانات مميزة <span>مختارة النهاردة</span></h2>
+      <div class="featured-row" id="featured-row"></div>
     </div>
-    <div class="chips" id="chips" aria-label="الأقسام"></div>
-  </header>
+  </section>
+
+  <!-- الأقسام -->
+  <div class="chips" id="chips" aria-label="الأقسام"></div>
+
+  <!-- الترتيب ونطاق السعر -->
+  <div class="filters" role="group" aria-label="ترتيب وفلترة">
+    <div class="filter-group">
+      <label class="filter-label" for="sort">ترتيب:</label>
+      <select id="sort">
+        <option value="newest">الأحدث</option>
+        <option value="price-asc">الأرخص</option>
+        <option value="price-desc">الأغلى</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <span class="filter-label">السعر:</span>
+      <input id="min-price" type="number" min="0" inputmode="numeric" placeholder="من" aria-label="أقل سعر" />
+      <input id="max-price" type="number" min="0" inputmode="numeric" placeholder="إلى" aria-label="أعلى سعر" />
+    </div>
+
+    <button type="button" class="btn btn-ghost btn-sm" id="reset-filters">مسح</button>
+  </div>
 
   <main class="container">
     <p class="count" id="count"></p>
     <div class="grid" id="grid"></div>
-    <p class="empty" id="empty" hidden>مفيش إعلانات مطابقة. جرّب كلمة تانية أو قسم تاني.</p>
+
+    <div class="empty-state" id="empty" hidden>
+      <p class="empty-icon">⌕</p>
+      <h3 class="empty-title">مفيش نتايج مطابقة</h3>
+      <p class="empty-text">جرّب كلمة تانية، أو غيّر القسم، أو وسّع نطاق السعر.</p>
+      <button type="button" class="btn btn-ghost" id="empty-reset">امسح الفلاتر</button>
+    </div>
   </main>
 
-  <footer class="footer">
-    <p>سوق - نموذج أولي للتعلم. كل الإعلانات هنا وهمية.</p>
-  </footer>
+  <div id="app-footer"></div>
 
-  <!-- بيانات الإعلانات -->
   <script src="data.js"></script>
-
+  <script src="app.js"></script>
   <script>
-    // عناصر الصفحة
-    const gridEl = document.getElementById("grid");
+    // الحالة الحالية للصفحة: البحث والقسم والترتيب والسعر
+    const state = { term: "", category: "الكل", sort: "newest", min: "", max: "" };
+
     const chipsEl = document.getElementById("chips");
-    const searchEl = document.getElementById("search");
+    const gridEl = document.getElementById("grid");
     const countEl = document.getElementById("count");
     const emptyEl = document.getElementById("empty");
-
-    // القسم المختار حاليا
-    let currentCategory = "الكل";
-
-    // السعر: 620,000 ج.م  أو  12,000 ج.م / شهر
-    function priceText(item) {
-      const number = item.price.toLocaleString("en-US");
-      const unit = item.unit ? " / " + item.unit : "";
-      return number + " ج.م" + unit;
-    }
-
-    // شكل الكارت الواحد
-    function cardHTML(item) {
-      return `
-        <a class="card" href="ad.html?id=${item.id}">
-          <div class="card-img-wrap">
-            <img class="card-img" src="${item.image}" alt="${item.title}" loading="lazy" />
-          </div>
-          <div class="card-body">
-            <h2 class="card-title">${item.title}</h2>
-            <p class="card-price">${priceText(item)}</p>
-            <p class="card-meta">${item.city} · ${item.posted}</p>
-          </div>
-        </a>`;
-    }
-
-    // فلترة الإعلانات حسب القسم وكلمة البحث
-    function visibleListings() {
-      const term = searchEl.value.trim().toLowerCase();
-
-      return LISTINGS.filter(function (item) {
-        const inCategory = currentCategory === "الكل" || item.category === currentCategory;
-        const inSearch =
-          term === "" ||
-          item.title.toLowerCase().includes(term) ||
-          item.city.toLowerCase().includes(term) ||
-          item.category.toLowerCase().includes(term);
-
-        return inCategory && inSearch;
-      });
-    }
-
-    // رسم الصفحة
-    function render() {
-      const list = visibleListings();
-
-      gridEl.innerHTML = list.map(cardHTML).join("");
-      countEl.textContent = list.length + " إعلان";
-      emptyEl.hidden = list.length > 0;
-    }
+    const sortEl = document.getElementById("sort");
+    const minEl = document.getElementById("min-price");
+    const maxEl = document.getElementById("max-price");
+    const featuredSection = document.getElementById("featured-section");
+    const featuredRow = document.getElementById("featured-row");
 
     // أزرار الأقسام
     function buildChips() {
       const names = ["الكل"].concat(CATEGORIES);
 
-      chipsEl.innerHTML = names
-        .map(function (name) {
-          const active = name === currentCategory ? " is-active" : "";
-          return `<button type="button" class="chip${active}" data-category="${name}">${name}</button>`;
-        })
-        .join("");
+      chipsEl.innerHTML = names.map(function (name) {
+        const active = name === state.category ? " is-active" : "";
+        return `<button type="button" class="chip${active}" data-category="${name}">${name}</button>`;
+      }).join("");
+    }
+
+    // شريط الإعلانات المميزة (بيختفي لما المستخدم يفلتر)
+    function renderFeatured() {
+      const filtering = state.term !== "" || state.min !== "" || state.max !== "" || state.category !== "الكل";
+      const featured = getAllListings().filter(function (item) {
+        return item.featured;
+      }).slice(0, 4);
+
+      featuredSection.hidden = filtering || featured.length === 0;
+      renderCards(featuredRow, featured);
+    }
+
+    function render() {
+      const list = sortListings(filterListings(getAllListings(), state), state.sort);
+
+      countEl.textContent = list.length + " إعلان";
+      renderCards(gridEl, list);
+
+      gridEl.hidden = list.length === 0;
+      emptyEl.hidden = list.length > 0;
+      countEl.hidden = list.length === 0;
+
+      renderFeatured();
+    }
+
+    function resetFilters() {
+      state.term = "";
+      state.category = "الكل";
+      state.min = "";
+      state.max = "";
+
+      document.getElementById("header-search").value = "";
+      minEl.value = "";
+      maxEl.value = "";
+
+      buildChips();
+      render();
     }
 
     chipsEl.addEventListener("click", function (event) {
       const chip = event.target.closest(".chip");
       if (!chip) return;
 
-      currentCategory = chip.dataset.category;
+      state.category = chip.dataset.category;
       buildChips();
       render();
     });
 
-    searchEl.addEventListener("input", render);
+    sortEl.addEventListener("change", function () {
+      state.sort = sortEl.value;
+      render();
+    });
 
-    // أول رسم للصفحة
-    buildChips();
-    render();
+    minEl.addEventListener("input", function () {
+      state.min = minEl.value;
+      render();
+    });
+
+    maxEl.addEventListener("input", function () {
+      state.max = maxEl.value;
+      render();
+    });
+
+    document.getElementById("reset-filters").addEventListener("click", resetFilters);
+    document.getElementById("empty-reset").addEventListener("click", resetFilters);
+
+    // البحث من الهيدر بيفلتر على طول
+    window.addEventListener("sooq:search", function (event) {
+      state.term = event.detail || "";
+      render();
+    });
+
+    // لو الصفحة اتفتحت بلينك فيه بحث: index.html?q=شقة
+    document.addEventListener("DOMContentLoaded", function () {
+      const term = new URLSearchParams(window.location.search).get("q") || "";
+      state.term = term;
+
+      buildChips();
+      render();
+    });
   </script>
 </body>
 </html>

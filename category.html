@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>سوق - قسم</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="category">
+  <div id="app-header"></div>
+
+  <div class="chips" id="chips" aria-label="الأقسام"></div>
+
+  <div class="filters" role="group" aria-label="ترتيب وفلترة">
+    <div class="filter-group">
+      <label class="filter-label" for="sort">ترتيب:</label>
+      <select id="sort">
+        <option value="newest">الأحدث</option>
+        <option value="price-asc">الأرخص</option>
+        <option value="price-desc">الأغلى</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <span class="filter-label">السعر:</span>
+      <input id="min-price" type="number" min="0" inputmode="numeric" placeholder="من" aria-label="أقل سعر" />
+      <input id="max-price" type="number" min="0" inputmode="numeric" placeholder="إلى" aria-label="أعلى سعر" />
+    </div>
+
+    <button type="button" class="btn btn-ghost btn-sm" id="reset-filters">مسح</button>
+  </div>
+
+  <main class="container">
+    <h1 class="section-title" id="category-title">القسم</h1>
+    <p class="count" id="count"></p>
+    <div class="grid" id="grid"></div>
+
+    <div class="empty-state" id="empty" hidden>
+      <p class="empty-icon">⌕</p>
+      <h3 class="empty-title">مفيش إعلانات هنا</h3>
+      <p class="empty-text" id="empty-text">جرّب قسم تاني أو وسّع نطاق السعر.</p>
+      <a class="btn btn-ghost" href="index.html">رجوع لكل الإعلانات</a>
+    </div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script>
+    const requestedCategory = new URLSearchParams(window.location.search).get("cat") || "";
+    const categoryExists = CATEGORIES.indexOf(requestedCategory) !== -1;
+
+    const state = {
+      term: "",
+      category: categoryExists ? requestedCategory : "الكل",
+      sort: "newest",
+      min: "",
+      max: ""
+    };
+
+    const chipsEl = document.getElementById("chips");
+    const gridEl = document.getElementById("grid");
+    const countEl = document.getElementById("count");
+    const emptyEl = document.getElementById("empty");
+    const emptyTextEl = document.getElementById("empty-text");
+    const titleEl = document.getElementById("category-title");
+    const sortEl = document.getElementById("sort");
+    const minEl = document.getElementById("min-price");
+    const maxEl = document.getElementById("max-price");
+
+    function buildChips() {
+      const names = ["الكل"].concat(CATEGORIES);
+
+      chipsEl.innerHTML = names.map(function (name) {
+        const active = name === state.category ? " is-active" : "";
+        const href = name === "الكل" ? "index.html" : "category.html?cat=" + encodeURIComponent(name);
+        return `<a class="chip${active}" href="${href}">${name}</a>`;
+      }).join("");
+    }
+
+    function render() {
+      const list = sortListings(filterListings(getAllListings(), state), state.sort);
+
+      countEl.textContent = list.length + " إعلان";
+      renderCards(gridEl, list);
+
+      gridEl.hidden = list.length === 0;
+      emptyEl.hidden = list.length > 0;
+      countEl.hidden = list.length === 0;
+      emptyTextEl.textContent = "مفيش إعلانات مطابقة في القسم ده. جرّب قسم تاني أو وسّع نطاق السعر.";
+    }
+
+    function resetFilters() {
+      state.min = "";
+      state.max = "";
+      minEl.value = "";
+      maxEl.value = "";
+      render();
+    }
+
+    sortEl.addEventListener("change", function () {
+      state.sort = sortEl.value;
+      render();
+    });
+
+    minEl.addEventListener("input", function () {
+      state.min = minEl.value;
+      render();
+    });
+
+    maxEl.addEventListener("input", function () {
+      state.max = maxEl.value;
+      render();
+    });
+
+    document.getElementById("reset-filters").addEventListener("click", resetFilters);
+
+    document.addEventListener("DOMContentLoaded", function () {
+      if (!categoryExists && requestedCategory !== "") {
+        titleEl.textContent = "القسم مش موجود";
+        emptyTextEl.textContent = "القسم اللي انت طالبه مش موجود في سوق. اختار قسم من اللي فوق.";
+      } else {
+        titleEl.textContent = state.category === "الكل" ? "كل الإعلانات" : "قسم " + state.category;
+      }
+
+      document.title = (state.category === "الكل" ? "كل الإعلانات" : state.category) + " - سوق";
+
+      buildChips();
+      render();
+    });
+  </script>
+</body>
+</html>
