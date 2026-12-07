@@ -27,7 +27,9 @@
 
   <div id="app-footer"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="data.js"></script>
+  <script src="db.js"></script>
   <script src="app.js"></script>
   <script>
     const gridEl = document.getElementById("grid");
@@ -50,7 +52,14 @@
     // لو المستخدم شال إعلان من المفضلة وهو في الصفحة دي، بنحدث القايمة على طول
     window.addEventListener("sooq:favorites-changed", renderFavorites);
 
-    document.addEventListener("DOMContentLoaded", renderFavorites);
+    document.addEventListener("DOMContentLoaded", async function () {
+      if (!(await loadListingsOrShowError(gridEl))) {
+        countEl.hidden = true;
+        return;
+      }
+
+      renderFavorites();
+    });
   </script>
 </body>
 </html>

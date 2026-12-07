@@ -16,8 +16,7 @@
     <form class="form-card" id="post-form" novalidate>
       <h1 class="form-title">نشر إعلان</h1>
       <p class="form-note">
-        الإعلان بيتحفظ في المتصفح بتاعك بس (localStorage)، فبيظهر لك انت على طول.
-        إنه يظهر لكل الناس محتاج سيرفر وقاعدة بيانات، وده شغل المرحلة الجاية.
+        الإعلان بيتحفظ في قاعدة البيانات، فبيظهر لكل الناس على طول.
       </p>
 
       <p class="form-error" id="form-error" hidden></p>
@@ -63,7 +62,7 @@
       <div class="field">
         <label for="image-file">صورة من جهازك</label>
         <input id="image-file" name="image-file" type="file" accept="image/*" />
-        <p class="field-hint">الصورة بتتصغر أوتوماتيك قبل الحفظ عشان مساحة المتصفح تكفي.</p>
+        <p class="field-hint">الصورة بتتصغر أوتوماتيك قبل الحفظ عشان تتحفظ بسرعة.</p>
       </div>
 
       <div class="field">
@@ -79,7 +78,9 @@
 
   <div id="app-footer"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="data.js"></script>
+  <script src="db.js"></script>
   <script src="app.js"></script>
   <script>
     const form = document.getElementById("post-form");
@@ -177,9 +178,18 @@
       showPreview(urlEl.value.trim());
     });
 
-    form.addEventListener("submit", function (event) {
+    form.addEventListener("submit", async function (event) {
       event.preventDefault();
       errorEl.hidden = true;
+
+      const submitBtn = form.querySelector('button[type="submit"]');
+
+      // بنرجّع الزرار زي ما كان بعد أي خطأ
+      function stopWith(message) {
+        showError(message);
+        submitBtn.disabled = false;
+        submitBtn.textContent = "نشر الإعلان";
+      }
 
       const title = document.getElementById("title").value.trim();
       const price = document.getElementById("price").value.trim();
@@ -190,42 +200,49 @@
       const imageUrl = urlEl.value.trim();
 
       if (!title || !price || !city || !description || !seller || !whatsapp) {
-        showError("لازم تكمل كل الحقول: العنوان، السعر، المدينة، الوصف، الاسم، ورقم الواتساب.");
+        stopWith("لازم تكمل كل الحقول: العنوان، السعر، المدينة، الوصف، الاسم، ورقم الواتساب.");
         return;
       }
 
       if (Number(price) <= 0) {
-        showError("السعر لازم يكون رقم أكبر من صفر.");
+        stopWith("السعر لازم يكون رقم أكبر من صفر.");
         return;
       }
 
       if (!/^[0-9]{10,15}$/.test(whatsapp)) {
-        showError("رقم الواتساب لازم أرقام بس بالكود الدولي، مثلاً 201012345678.");
+        stopWith("رقم الواتساب لازم أرقام بس بالكود الدولي، مثلاً 201012345678.");
         return;
       }
 
       // لو اختار صورة ومساحناش نقراها، منسيبوش ينشر بإعلان من غير صورته
       if (fileEl.files.length > 0 && !uploadedImage && !imageUrl) {
-        showError("الصورة اللي اخترتها مش متقرية. جرب تختارها تاني أو حط لينك صورة.");
+        stopWith("الصورة اللي اخترتها مش متقرية. جرب تختارها تاني أو حط لينك صورة.");
         return;
       }
 
       const listing = {
-        id: Date.now(),
         category: categoryEl.value,
         title: title,
         price: Number(price),
         city: city,
-        postedAt: new Date().toISOString(),
-        isNew: true,
+        description: description,
         seller: seller,
         whatsapp: whatsapp,
-        image: uploadedImage || imageUrl || "https://picsum.photos/seed/sooq-" + Date.now() + "/900/675",
-        description: description
+        image: uploadedImage || imageUrl || "https://picsum.photos/seed/sooq-" + Date.now() + "/900/675"
       };
 
-      addMyListing(listing);
-      window.location.href = "ad.html?id=" + listing.id;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "بننشر...";
+
+      // بنحفظ الإعلان في قاعدة البيانات، ولو نجح بنروح لصفحته
+      const saved = await createListing(listing);
+
+      if (!saved) {
+        stopWith("مش قادر أنشر الإعلان دلوقتي. جرّب تاني بعد شوية.");
+        return;
+      }
+
+      window.location.href = "ad.html?id=" + saved.id;
     });
   </script>
 </body>

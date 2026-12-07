@@ -57,7 +57,9 @@
 
   <div id="app-footer"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="data.js"></script>
+  <script src="db.js"></script>
   <script src="app.js"></script>
   <script>
     // الحالة الحالية للصفحة: البحث والقسم والترتيب والسعر
@@ -155,11 +157,18 @@
     });
 
     // لو الصفحة اتفتحت بلينك فيه بحث: index.html?q=شقة
-    document.addEventListener("DOMContentLoaded", function () {
+    document.addEventListener("DOMContentLoaded", async function () {
       const term = new URLSearchParams(window.location.search).get("q") || "";
       state.term = term;
 
       buildChips();
+
+      // بنجيب الإعلانات من قاعدة البيانات الأول، وبعدها بنرسم
+      if (!(await loadListingsOrShowError(gridEl))) {
+        countEl.hidden = true;
+        return;
+      }
+
       render();
     });
   </script>

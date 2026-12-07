@@ -48,7 +48,9 @@
 
   <div id="app-footer"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="data.js"></script>
+  <script src="db.js"></script>
   <script src="app.js"></script>
   <script>
     const requestedCategory = new URLSearchParams(window.location.search).get("cat") || "";
@@ -119,7 +121,7 @@
 
     document.getElementById("reset-filters").addEventListener("click", resetFilters);
 
-    document.addEventListener("DOMContentLoaded", function () {
+    document.addEventListener("DOMContentLoaded", async function () {
       if (!categoryExists && requestedCategory !== "") {
         titleEl.textContent = "القسم مش موجود";
         emptyTextEl.textContent = "القسم اللي انت طالبه مش موجود في سوق. اختار قسم من اللي فوق.";
@@ -130,6 +132,13 @@
       document.title = (state.category === "الكل" ? "كل الإعلانات" : state.category) + " - سوق";
 
       buildChips();
+
+      // بنجيب الإعلانات من قاعدة البيانات الأول، وبعدها بنرسم
+      if (!(await loadListingsOrShowError(gridEl))) {
+        countEl.hidden = true;
+        return;
+      }
+
       render();
     });
   </script>

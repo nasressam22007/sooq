@@ -23,7 +23,9 @@
 
   <div id="app-footer"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="data.js"></script>
+  <script src="db.js"></script>
   <script src="app.js"></script>
   <script>
     const pageEl = document.getElementById("ad-page");
@@ -79,8 +81,19 @@
       renderCards(similarEl, similar);
     }
 
-    document.addEventListener("DOMContentLoaded", function () {
+    document.addEventListener("DOMContentLoaded", async function () {
       const id = new URLSearchParams(window.location.search).get("id");
+
+      // بنجيب الإعلانات من قاعدة البيانات الأول عشان نلاقي الإعلان المطلوب
+      await loadListings();
+
+      if (listingsError) {
+        pageEl.innerHTML =
+          '<a class="back" href="index.html">→ رجوع للإعلانات</a>' +
+          emptyStateHTML("مش قادر أجيب الإعلان", "في مشكلة في الاتصال بقاعدة البيانات. جرّب تحديث الصفحة بعد شوية.", "", "");
+        return;
+      }
+
       const item = getListingById(id);
 
       if (!item) {

@@ -1,11 +1,11 @@
 /* سوق - الدوال المشتركة بين كل الصفحات
-   الملف ده فيه: التخزين (المفضلة وإعلانات المستخدم)، الفلترة والترتيب،
-   شكل الكارت، والهيدر والفوتر اللي بيتحطوا في كل صفحة. */
+   الملف ده فيه: المفضلة (بتفضل في المتصفح لحد ما نضيف تسجيل دخول)،
+   الفلترة والترتيب، شكل الكارت، والهيدر والفوتر.
+   الإعلانات نفسها بقت في قاعدة البيانات - شوف db.js */
 
 const FAVORITES_KEY = "sooq:favorites";      // أرقام الإعلانات اللي في المفضلة
-const MY_LISTINGS_KEY = "sooq:listings";     // الإعلانات اللي المستخدم نزلها من الفورم
 
-/* ===== التخزين ===== */
+/* ===== التخزين (المفضلة بس) ===== */
 
 function readJSON(key, fallback) {
   try {
@@ -22,26 +22,19 @@ function writeJSON(key, value) {
 
 /* ===== الإعلانات ===== */
 
-function getMyListings() {
-  return readJSON(MY_LISTINGS_KEY, []);
-}
+// بنجيب الإعلانات من قاعدة البيانات، ولو فيه مشكلة بنوري رسالة مكان الشبكة
+async function loadListingsOrShowError(container) {
+  await loadListings();
+  if (!listingsError) return true;
 
-function addMyListing(listing) {
-  const all = getMyListings();
-  all.unshift(listing);
-  writeJSON(MY_LISTINGS_KEY, all);
-}
-
-// إعلانات المستخدم الأول (الأحدث) وبعدها الإعلانات التجريبية
-function getAllListings() {
-  return getMyListings().concat(LISTINGS);
-}
-
-function getListingById(id) {
-  const number = Number(id);
-  return getAllListings().find(function (item) {
-    return item.id === number;
-  }) || null;
+  container.hidden = false;
+  container.innerHTML = emptyStateHTML(
+    "مش قادر أجيب الإعلانات",
+    "في مشكلة في الاتصال بقاعدة البيانات. جرّب تحديث الصفحة بعد شوية.",
+    "",
+    ""
+  );
+  return false;
 }
 
 /* ===== المفضلة ===== */
