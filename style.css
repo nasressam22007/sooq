@@ -404,10 +404,8 @@ a {
 .card-meta {
   margin: 4px 0 0;
   font-size: 12px;
+  line-height: 1.6;
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ===== الحالة الفاضية ===== */
