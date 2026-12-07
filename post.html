@@ -141,18 +141,33 @@
       });
     }
 
+    // بنقرا الصورة ونصغرها، ولو القراءة فشلت بنجرب مرة تانية قبل ما نطلع خطأ
+    async function loadImageFile(file) {
+      const raw = await readFile(file);
+      return await resizeImage(raw, 900);
+    }
+
     fileEl.addEventListener("change", async function () {
       const file = fileEl.files[0];
       if (!file) return;
 
+      errorEl.hidden = true;
+
       try {
-        const raw = await readFile(file);
-        uploadedImage = await resizeImage(raw, 900);
-        showPreview(uploadedImage);
-        urlEl.value = "";
-      } catch (error) {
-        showError("مش قادر أقرا الصورة دي، جرب صورة تانية.");
+        uploadedImage = await loadImageFile(file);
+      } catch (firstTry) {
+        try {
+          await new Promise(function (resolve) { setTimeout(resolve, 300); });
+          uploadedImage = await loadImageFile(file);
+        } catch (secondTry) {
+          uploadedImage = "";
+          showError("مش قادر أقرا الصورة دي، جرب تختار صورة تانية.");
+          return;
+        }
       }
+
+      showPreview(uploadedImage);
+      urlEl.value = "";
     });
 
     urlEl.addEventListener("input", function () {
@@ -186,6 +201,12 @@
 
       if (!/^[0-9]{10,15}$/.test(whatsapp)) {
         showError("رقم الواتساب لازم أرقام بس بالكود الدولي، مثلاً 201012345678.");
+        return;
+      }
+
+      // لو اختار صورة ومساحناش نقراها، منسيبوش ينشر بإعلان من غير صورته
+      if (fileEl.files.length > 0 && !uploadedImage && !imageUrl) {
+        showError("الصورة اللي اخترتها مش متقرية. جرب تختارها تاني أو حط لينك صورة.");
         return;
       }
 
