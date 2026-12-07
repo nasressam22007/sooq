@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>سوق - تفاصيل الإعلان</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="container header-top">
+      <a class="logo" href="index.html">سوق</a>
+      <p class="logo-note">تفاصيل الإعلان</p>
+    </div>
+  </header>
+
+  <main class="container" id="ad-page">
+    <a class="back" href="index.html">→ رجوع للإعلانات</a>
+  </main>
+
+  <footer class="footer">
+    <p>سوق - نموذج أولي للتعلم. كل الإعلانات هنا وهمية.</p>
+  </footer>
+
+  <!-- بيانات الإعلانات -->
+  <script src="data.js"></script>
+
+  <script>
+    const pageEl = document.getElementById("ad-page");
+
+    // السعر: 620,000 ج.م  أو  12,000 ج.م / شهر
+    function priceText(item) {
+      const number = item.price.toLocaleString("en-US");
+      const unit = item.unit ? " / " + item.unit : "";
+      return number + " ج.م" + unit;
+    }
+
+    // لينك واتساب (رقم وهمي في البيانات، بدّله برقمك الحقيقي)
+    function whatsappLink(item) {
+      const message = "السلام عليكم، أنا مهتم بالإعلان بتاعك: " + item.title;
+      return "https://wa.me/" + item.whatsapp + "?text=" + encodeURIComponent(message);
+    }
+
+    function adHTML(item) {
+      return `
+        <article class="ad">
+          <img class="ad-img" src="${item.image}" alt="${item.title}" />
+          <div class="ad-body">
+            <h1 class="ad-title">${item.title}</h1>
+            <p class="ad-price">${priceText(item)}</p>
+            <p class="ad-meta">${item.category} · ${item.city} · ${item.posted}</p>
+
+            <h2 class="ad-subtitle">الوصف</h2>
+            <p class="ad-desc">${item.description}</p>
+
+            <div class="seller">
+              <div>
+                <p class="seller-label">صاحب الإعلان</p>
+                <p class="seller-name">${item.seller}</p>
+              </div>
+              <a class="contact-btn" href="${whatsappLink(item)}" target="_blank" rel="noopener">تواصل</a>
+            </div>
+          </div>
+        </article>`;
+    }
+
+    function notFoundHTML() {
+      return `
+        <div class="not-found">
+          <h1>الإعلان مش موجود</h1>
+          <p>يمكن الإعلان اتشال، أو اللينك مش مظبوط.</p>
+          <a class="contact-btn" href="index.html">رجوع لكل الإعلانات</a>
+        </div>`;
+    }
+
+    // نقرأ رقم الإعلان من اللينك: ad.html?id=3
+    const id = Number(new URLSearchParams(window.location.search).get("id"));
+    const item = LISTINGS.find(function (listing) {
+      return listing.id === id;
+    });
+
+    pageEl.insertAdjacentHTML("beforeend", item ? adHTML(item) : notFoundHTML());
+  </script>
+</body>
+</html>
