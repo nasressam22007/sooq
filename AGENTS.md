@@ -27,6 +27,7 @@
 | Supabase project ref | `pqfftnnogsbaidzbmdtb` |
 | Supabase URL | `https://pqfftnnogsbaidzbmdtb.supabase.co` |
 | المفتاح المستخدم في الموقع | `sb_publishable_bRTFoVF-C4ydt4HrqAnSkA_PAh6uoUR` |
+| bucket الصور | `listing-photos` (public، حد 5 ميجابايت، JPEG/PNG/WebP) |
 
 **المفتاح ده (publishable) مكانه الطبيعي في `db.js` ومنشور في الصفحة، وده آمن ومقصود**: هو مش بيدي أي صلاحية زيادة، لأن الجدول محمي بـ Row Level Security (شوف القسم 4). Supabase نفسها بتصمم الموقع كده.
 
@@ -48,6 +49,7 @@ sooq/
 ├── data.js         قايمة الأقسام الستة (CATEGORIES) وبس
 ├── db.js           الاتصال بـ Supabase: جلب/إضافة/تعديل/مسح الإعلانات
 ├── auth.js         الحسابات: المستخدم الحالي، تسجيل دخول/خروج، وترجمة أخطاء Supabase للعربي
+├── storage.js      صور الإعلانات: تصغير ورفع ومسح الصور على Supabase Storage
 ├── app.js          المشترك بين كل الصفحات: المفضلة، الفلترة والترتيب، شكل الكارت، الهيدر والفوتر، زرار الحذف
 ├── style.css       كل التنسيقات (متغيرات الألوان في :root)
 ├── README.md       الشرح للمستخدم بالعربي
@@ -62,11 +64,12 @@ sooq/
 <script src="data.js"></script>
 <script src="db.js"></script>
 <script src="auth.js"></script>
+<script src="storage.js"></script>
 <script src="app.js"></script>
 <script> /* كود الصفحة */ </script>
 ```
 
-`db.js` بيعرّف `db` (العميل) و `auth.js` بيستخدمه، و `app.js` بيستخدم الاتنين. أي ملف جديد بيتحط بعد `db.js` وقبل `app.js`.
+`db.js` بيعرّف `db` (العميل) و `auth.js` بيستخدمه، و `storage.js` بيستخدمه هو كمان، و `app.js` بيستخدم التلاتة. أي ملف جديد بيتحط بعد `db.js` وقبل `app.js`.
 
 **نقاط مهمة في الكود**:
 
@@ -118,6 +121,37 @@ RLS **مفعّل** على الجدول. القاعدة الذهبية: **الأ�
 
 ---
 
+### الصور في Storage
+
+الصورة **مش** بتتحفظ جوه الجدول. عمود `image` فيه لينك بس (2-3 كيلوبايت)، والصورة نفسها في **Supabase Storage** جوه bucket اسمه `listing-photos`.
+
+| الحاجة | القيمة |
+| --- | --- |
+| اسم الـ bucket | `listing-photos` |
+| عام ولا خاص | `public` (أي حد يقدر يشوف الصورة بلينكها) |
+| حد حجم الملف | 5 ميجابايت (`5242880` بايت) |
+| أنواع الملفات المسموحة | `image/jpeg`, `image/png`, `image/webp` |
+| شكل المسار | `<user_id>/<timestamp>-<random>.jpg` |
+
+**ليه فولدر باسم المستخدم؟** عشان السياسات تعرف مين صاحب الصورة من غير جدول زيادة: أول جزء من المسار هو `auth.uid()` بتاع اللي رفعها. أي محاولة ترفع في فولدر حد تاني بترجع `403`.
+
+**سياسات الـ bucket** (على `storage.objects`):
+
+| اسم السياسة | العملية | لمين | الشرط |
+| --- | --- | --- | --- |
+| `listing photos are public` | `select` | `anon`, `authenticated` | `bucket_id = 'listing-photos'` |
+| `users upload their own listing photos` | `insert` | `authenticated` | `bucket_id = 'listing-photos' and (storage.foldername(name))[1] = auth.uid()::text` |
+| `users replace their own listing photos` | `update` | `authenticated` | نفس الشرط في `using` وفي `with check` |
+| `users delete their own listing photos` | `delete` | `authenticated` | نفس الشرط |
+
+زي الجدول بالظبط: **الحماية في السيرفر مش في الواجهة**. الواجهة بتخفي الأزرار، بس اللي بيمنع فعلاً هو السياسات دي.
+
+**الصور القديمة**: الإعلانات اللي صورها لسه data URL جوه الجدول **بتشتغل زي ما هي**، لأن الصفحة بتحط اللينك في `<img>` زي ما هو، سواء كان `data:image/...` أو لينك Storage. وفيه كمان صورة رمادية بديلة لو أي لينك اتكسر (`wireImageFallbacks` في `storage.js`). **تحويل** الصور القديمة لـ Storage خطوة لوحدها.
+
+**إمتى الصورة بتتمسح؟** لما صاحب الإعلان يمسح الإعلان (`deleteListing` في `db.js`)، أو يغيّر صورة إعلان موجود (`post.html`). وفي الحالتين السياسة بتمنع مسح صورة حد تاني.
+
+**حدود الصورة في الكود**: `IMAGE_MAX_BYTES` و `IMAGE_MAX_SIDE` في `storage.js`. الصورة بتتصغر لأطول ضلع 1200 بكسل وبتتحول JPEG بجودة 0.82 قبل الرفع، يعني الملف بيطلع حوالي 100-250 كيلوبايت. لو غيّرت الحدود في اللوحة، غيّرها هنا كمان عشان الرسالة اللي بتظهر للمستخدم تطابق الحقيقة.
+
 ## 5) الحسابات (Supabase Auth)
 
 - **إيميل + باسورد** عن طريق Supabase Auth، من صفحة `login.html` (تبويبين: دخول / حساب جديد).
@@ -161,10 +195,11 @@ curl -s "https://pqfftnnogsbaidzbmdtb.supabase.co/auth/v1/settings" \
 - حسابات: تسجيل، دخول، خروج، والجلسة بتفضل بين الصفحات.
 - ملكية الإعلان: `تعديل` و `حذف` بيظهروا لصاحب الإعلان بس، على صفحة الإعلان وعلى صفحة `my-ads.html`، ومحمية بـ RLS (اتجربت بحسابين: التاني بياخد `[]` فاضية ومش بيقدر يمسح).
 - الإعلانات التجريبية معلّمة ومقفول تواصلها.
+- **صور الإعلانات على Supabase Storage** (bucket `listing-photos`): الإعلان بيخزن لينك الصورة بس، والصورة بتترفع على فولدر صاحب الإعلان، والرفع والمسح مقفولين على صاحبه بالسياسات. الصور القديمة اللي جوه الجدول لسه شغالة.
 
 ### لسه مفتوح (بالأولوية)
 
-1. **تخزين الصور في Supabase Storage** — أهم خطوة جاية. دلوقتي الصورة بتتخزن **جوه الجدول** كـ data URL، وصورة واحدة مقاسها بين 60 و150 كيلوبايت، والخطة المجانية في Supabase فيها **500 ميجابايت** للداتابيز كلها، يعني حوالي **3,000 إعلان بس** وبعدها الداتابيز تقف. لو الصورة بقت لينك في Storage، الإعلان كله بيبقى **2-3 كيلوبايت**، والـ 500 ميجا تشيل أكتر من 100 ألف إعلان، والـ **1 جيجابايت** بتاعة الـ Storage تشيل صورهم. (كل ده من غير ما حد يدفع حاجة، لأن Storage له ميزانية لوحده.)
+1. **تحويل الصور القديمة** من الجدول لـ Storage (الإعلانات اللي صورها لسه data URL) — بعد ما رفع صورة جديدة يتجرب على الموقع المباشر. الفايدة: الخطة المجانية في Supabase فيها **500 ميجابايت** للداتابيز كلها، وصورة واحدة جوه الجدول بين 60 و150 كيلوبايت، يعني حوالي **3,000 إعلان بس** وبعدها الداتابيز تقف. لو الإعلان بقى 2-3 كيلوبايت، الـ 500 ميجا تشيل أكتر من 100 ألف إعلان، والـ **1 جيجابايت** بتاعة الـ Storage تشيل صورهم.
 2. **المفضلة على الحساب** بدل المتصفح، عشان تفضل مع المستخدم على أي جهاز.
 3. **البحث والفلترة والترتيب في السيرفر** بدل المتصفح، لما الإعلانات تكتر (دلوقتي الموقع بيجيب كل الإعلانات مرة واحدة).
 4. **مراجعة الإعلانات ومنع السبام** (rate limiting، كلمات ممنوعة، إبلاغ عن إعلان).
@@ -193,6 +228,7 @@ curl -s "https://pqfftnnogsbaidzbmdtb.supabase.co/auth/v1/settings" \
    - حدود Pages التقنية: موقع منشور أقصى **1 جيجابايت**، باندويدث **100 جيجابايت/شهر** (soft)، و **10 builds في الساعة** (soft)، وأي deployment بياخد أكتر من 10 دقايق بيفشل.
    - حدود Supabase Free: **500 ميجابايت** داتابيز، **1 جيجابايت** file storage، **5 جيجابايت** egress، **50,000** مستخدم شهري، مشروعين نشطين كحد أقصى، والمشروع **بيتوقف بعد أسبوع من عدم النشاط**.
 8. **متبعتش رسايل ولا تعمل حسابات تجريبية على حساب نصر** من غير ما تقوله. أي حساب تجريبي بيتعمل لازم يطلع في التقرير عشان يتمسح.
+9. **الصور على Storage مش في الجدول**: أي كود جديد بيستخدم `uploadListingImage` و `deleteListingImage` في `storage.js`. متحطّش صورة كـ data URL في عمود `image` إلا كـ fallback لما الرفع يفشل، لأن ده بيرجّع مشكلة مساحة الداتابيز.
 
 ---
 
@@ -268,6 +304,43 @@ create policy "users can delete their own listings" on public.listings
   for delete to authenticated using (user_id = auth.uid());
 
 notify pgrst, 'reload schema';
+
+-- 4) bucket صور الإعلانات + سياساته
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('listing-photos', 'listing-photos', true, 5242880,
+        array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update
+  set public             = excluded.public,
+      file_size_limit    = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+grant select on storage.objects to anon, authenticated;
+grant insert, update, delete on storage.objects to authenticated;
+
+drop policy if exists "listing photos are public" on storage.objects;
+drop policy if exists "users upload their own listing photos" on storage.objects;
+drop policy if exists "users replace their own listing photos" on storage.objects;
+drop policy if exists "users delete their own listing photos" on storage.objects;
+
+create policy "listing photos are public" on storage.objects
+  for select to anon, authenticated
+  using (bucket_id = 'listing-photos');
+
+create policy "users upload their own listing photos" on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'listing-photos'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+create policy "users replace their own listing photos" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'listing-photos' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'listing-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+create policy "users delete their own listing photos" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'listing-photos' and (storage.foldername(name))[1] = auth.uid()::text);
 ```
 
 بعد كده الإعلانات التجريبية بتتزرع عن طريق REST بالـ publishable key (مش لازم SQL)، وكل صف بـ `user_id` فاضي، و `featured = false`، و `created_at` حقيقي. صورة تجريبية من `https://picsum.photos/seed/<اسم>/900/675`.

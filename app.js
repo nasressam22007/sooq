@@ -163,7 +163,7 @@ function listingCardHTML(item) {
     <article class="card">
       <a class="card-link" href="ad.html?id=${item.id}">
         <div class="card-img-wrap">
-          <img class="card-img" src="${escapeHTML(item.image)}" alt="${escapeHTML(item.title)}" loading="lazy" />
+          <img class="card-img" src="${escapeHTML(imageSrc(item.image))}" alt="${escapeHTML(item.title)}" loading="lazy" />
           ${badge}
         </div>
         <div class="card-body">
@@ -179,6 +179,7 @@ function listingCardHTML(item) {
 
 function renderCards(container, list) {
   container.innerHTML = list.map(listingCardHTML).join("");
+  wireImageFallbacks(container);
 }
 
 function emptyStateHTML(title, text, linkHref, linkLabel) {

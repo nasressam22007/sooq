@@ -122,12 +122,19 @@ async function updateListing(id, fields) {
 
 // بنمسح إعلان - نفس الحكاية، لازم يكون صاحبه
 async function deleteListing(id) {
+  // بنجيب لينك الصورة الأول، عشان نمسحها من Storage بعد ما الإعلان يتمسح
+  const { data: row } = await db.from("listings").select("image").eq("id", id).maybeSingle();
+
   const { error } = await db.from("listings").delete().eq("id", id);
 
   if (error) {
     console.error("deleteListing:", error.message);
     return false;
   }
+
+  // الصورة بتتمسح من Storage كمان (لو كانت مرفوعة عليه). لو كانت صورة إعلان
+  // قديم جوه الجدول أو لينك من النت، الدالة دي مش بتعمل حاجة.
+  if (row && row.image) await deleteListingImage(row.image);
 
   return true;
 }
