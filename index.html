@@ -6,8 +6,9 @@
   <title>فاضل - الحاجات اللي فضلت بعد الحكاية</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Almarai:wght@400;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <script src="theme.js"></script>
 </head>
 <body data-page="home">
   <div id="app-header"></div>
@@ -89,7 +90,7 @@
 
       chipsEl.innerHTML = names.map(function (name) {
         const active = name === state.category ? " is-active" : "";
-        return `<button type="button" class="chip${active}" data-category="${name}">${name}</button>`;
+        return `<button type="button" class="chip${active}" data-category="${name}">${name === "الكل" ? name : categoryShort(name)}</button>`;
       }).join("");
     }
 

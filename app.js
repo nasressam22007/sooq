@@ -213,6 +213,14 @@ function renderShell() {
               </a>
               <a class="post-btn" href="post.html">نشر إعلان</a>
               <div class="auth-slot" id="auth-slot"></div>
+              <div class="menu" id="menu">
+                <button type="button" class="menu-btn" id="menu-btn"
+                        aria-expanded="false" aria-controls="theme-panel"
+                        aria-label="المظهر والإعدادات" title="المظهر">
+                  <span class="menu-dots" aria-hidden="true">⋮</span>
+                </button>
+                <div class="theme-panel" id="theme-panel" hidden></div>
+              </div>
             </div>
           </div>
           <form class="search-form" id="search-form" role="search">
@@ -255,6 +263,7 @@ function renderShell() {
   wireDeleteButtons();
   updateFavCount();
   renderAuthArea();
+  mountTheme();
 }
 
 function wireSearch(page) {

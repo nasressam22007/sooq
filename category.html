@@ -6,8 +6,9 @@
   <title>فاضل - قسم</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Almarai:wght@400;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <script src="theme.js"></script>
 </head>
 <body data-page="category">
   <div id="app-header"></div>
@@ -82,7 +83,7 @@
       chipsEl.innerHTML = names.map(function (name) {
         const active = name === state.category ? " is-active" : "";
         const href = name === "الكل" ? "index.html" : "category.html?cat=" + encodeURIComponent(name);
-        return `<a class="chip${active}" href="${href}">${name}</a>`;
+        return `<a class="chip${active}" href="${href}">${name === "الكل" ? name : categoryShort(name)}</a>`;
       }).join("");
     }
 
