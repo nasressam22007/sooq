@@ -1,4 +1,4 @@
-/* سوق - ستايل الموقع */
+/* فاضل - ستايل الموقع */
 
 :root {
   --accent: #d94f2b;
@@ -276,6 +276,22 @@ a {
 
 .featured-row .card {
   flex: 0 0 230px;
+}
+
+/* ===== سطر التعريف ===== */
+
+.tagline {
+  margin: 10px auto 0;
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--muted);
+  text-align: center;
+}
+
+.tagline span {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
 }
 
 /* ===== شبكة الإعلانات ===== */

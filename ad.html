@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>سوق - تفاصيل الإعلان</title>
+  <title>فاضل - إعلان</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -51,8 +51,8 @@
 
       // الإعلانات التجريبية أرقامها وهمية، فبنقفل زرار التواصل
       const contact = item.isDemo
-        ? '<p class="demo-note">ده إعلان تجريبي للتعلم، ورقم التواصل عليه مش حقيقي عشان كده مقفول.</p>'
-        : `<a class="btn" href="${whatsappLink(item)}" target="_blank" rel="noopener">تواصل</a>`;
+        ? '<p class="demo-note">ده إعلان تجريبي للتعلم. رقم التواصل عليه مش حقيقي، عشان كده مقفول.</p>'
+        : `<a class="btn" href="${whatsappLink(item)}" target="_blank" rel="noopener">كلّمه على واتساب</a>`;
 
       // أزرار صاحب الإعلان
       const ownerActions = isOwner
@@ -76,12 +76,12 @@
             <p class="ad-price">${formatPrice(item)}</p>
             <p class="ad-meta">${escapeHTML(item.category)} · ${escapeHTML(item.city)} · ${timeAgo(item.postedAt)}</p>
 
-            <h2 class="ad-subtitle">الوصف</h2>
+            <h2 class="ad-subtitle">عن الحاجة</h2>
             <p class="ad-desc">${escapeHTML(item.description)}</p>
 
             <div class="seller">
               <div>
-                <p class="seller-label">صاحب الإعلان</p>
+                <p class="seller-label">اللي عايز يخلص منه</p>
                 <p class="seller-name">${escapeHTML(item.seller)}</p>
               </div>
               ${contact}
@@ -129,7 +129,7 @@
 
       pageEl.innerHTML = adHTML(item);
       wireImageFallbacks(pageEl);
-      document.title = item.title + " - سوق";
+      document.title = item.title + " - فاضل";
       renderSimilar(item);
     });
   </script>

@@ -1,4 +1,4 @@
-/* سوق - الدوال المشتركة بين كل الصفحات
+/* فاضل - الدوال المشتركة بين كل الصفحات
    الملف ده فيه: المفضلة (بتفضل في المتصفح لحد ما نضيف تسجيل دخول)،
    الفلترة والترتيب، شكل الكارت، والهيدر والفوتر.
    الإعلانات نفسها بقت في قاعدة البيانات - شوف db.js */
@@ -108,7 +108,7 @@ function arabicCount(number, one, two, many) {
 }
 
 function whatsappLink(item) {
-  const message = "السلام عليكم، أنا مهتم بالإعلان بتاعك: " + item.title;
+  const message = "السلام عليكم، شفت إعلانك على فاضل: " + item.title + ". لسه متاح؟";
   return "https://wa.me/" + encodeURIComponent(item.whatsapp) + "?text=" + encodeURIComponent(message);
 }
 
@@ -205,7 +205,7 @@ function renderShell() {
       <header class="site-header">
         <div class="container">
           <div class="header-top">
-            <a class="logo" href="index.html">سوق</a>
+            <a class="logo" href="index.html">فاضل</a>
             <div class="header-actions">
               <a class="fav-link" href="favorites.html" title="المفضلة">
                 <span class="fav-icon">♥</span>
@@ -217,7 +217,7 @@ function renderShell() {
           </div>
           <form class="search-form" id="search-form" role="search">
             <input id="header-search" class="search-input" type="search"
-                   placeholder="بتدور على إيه؟ مثلاً: آيفون أو شقة"
+                   placeholder="بتدور على إيه؟ مثلاً: كنبة أو موبايل"
                    aria-label="بحث" value="${escapeHTML(term)}" />
           </form>
         </div>
@@ -229,8 +229,8 @@ function renderShell() {
       <footer class="site-footer">
         <div class="container footer-inner">
           <div class="footer-brand">
-            <p class="footer-logo">سوق</p>
-            <p class="footer-note">نموذج أولي للتعلم. كل الإعلانات هنا وهمية.</p>
+            <p class="footer-logo">فاضل</p>
+            <p class="footer-note">الحاجات اللي فضلت بعد الحكاية. الموقع نموذج أولي للتعلم، وكل الإعلانات هنا وهمية.</p>
           </div>
           <nav class="footer-col">
             <p class="footer-title">الموقع</p>
@@ -246,7 +246,7 @@ function renderShell() {
             }).join("")}
           </nav>
         </div>
-        <p class="footer-copy container">© 2026 سوق - نموذج أولي للتعلم</p>
+        <p class="footer-copy container">© 2026 فاضل — نموذج أولي للتعلم</p>
       </footer>`;
   }
 
@@ -334,7 +334,7 @@ function wireDeleteButtons() {
     const button = event.target.closest("[data-delete]");
     if (!button) return;
 
-    if (!window.confirm("متأكد إنك عايز تمسح الإعلان؟ مش هينفع ترجعه تاني.")) return;
+    if (!window.confirm("متأكد إنك عايز تمسح الإعلان؟ هيمسح خالص ومش هيرجع تاني.")) return;
 
     const id = Number(button.dataset.delete);
     button.disabled = true;

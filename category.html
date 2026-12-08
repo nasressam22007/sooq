@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>سوق - قسم</title>
+  <title>فاضل - قسم</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -126,12 +126,12 @@
     document.addEventListener("DOMContentLoaded", async function () {
       if (!categoryExists && requestedCategory !== "") {
         titleEl.textContent = "القسم مش موجود";
-        emptyTextEl.textContent = "القسم اللي انت طالبه مش موجود في سوق. اختار قسم من اللي فوق.";
+        emptyTextEl.textContent = "القسم اللي انت طالبه مش موجود في فاضل. اختار قسم من اللي فوق.";
       } else {
         titleEl.textContent = state.category === "الكل" ? "كل الإعلانات" : "قسم " + state.category;
       }
 
-      document.title = (state.category === "الكل" ? "كل الإعلانات" : state.category) + " - سوق";
+      document.title = (state.category === "الكل" ? "كل الإعلانات" : state.category) + " - فاضل";
 
       buildChips();
 
